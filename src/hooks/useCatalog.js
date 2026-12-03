@@ -63,10 +63,18 @@ export function useCatalog(filters) {
           .from("products")
           .select("*", { count: "exact" });
 
-        // Search across name + sku
+        // Robust search: multi-word AND, multi-field OR per word.
+        // Each word of the query must appear in AT LEAST ONE of name/sku/brand/model/description.
+        // Commas and parentheses are treated as word separators: they are
+        // reserved characters in PostgREST's or() syntax and would break the filter.
         if (filters.search && filters.search.trim()) {
-          const term = filters.search.trim();
-          q = q.or(`name.ilike.%${term}%,sku.ilike.%${term}%,model.ilike.%${term}%`);
+          const words = filters.search.trim().toLowerCase().replace(/[,()]/g, " ").split(/\s+/).filter(Boolean);
+          for (const word of words) {
+            const escaped = word.replace(/[%_]/g, "\\$&"); // escape SQL LIKE wildcards
+            q = q.or(
+              `name.ilike.%${escaped}%,sku.ilike.%${escaped}%,brand.ilike.%${escaped}%,model.ilike.%${escaped}%,description.ilike.%${escaped}%`
+            );
+          }
         }
         if (filters.categoryId) q = q.eq("category", filters.categoryId);
         if (filters.brandId)    q = q.eq("brand",    filters.brandId);
