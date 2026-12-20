@@ -22,6 +22,32 @@ function tokens(q) {
 }
 
 /**
+ * Minimal plural/singular normaliser. Strips a trailing "s" from
+ * words longer than three letters. Handles the common Nigerian
+ * e-commerce case where sidebar nav uses plurals ("Vacuum Cleaners",
+ * "Televisions") but product names use singulars ("Vacuum Cleaner",
+ * "Television"). Not full linguistic stemming — just enough to
+ * bridge basic plural / singular drift.
+ */
+function stem(word) {
+  return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word;
+}
+
+/**
+ * Known brand names (lowercase). When a query word matches one of these,
+ * we treat it as a hard brand filter rather than a text term to match.
+ * Add to this list if new brands are onboarded.
+ */
+const KNOWN_BRANDS = new Set([
+  "midea",
+  "scanfrost",
+  "samsung",
+  "sony",
+  "kenwood",
+  "panasonic",
+]);
+
+/**
  * Score how well a product matches a query.
  * - 100: product name starts with the full query
  * -  85: product name contains the full query as a phrase
@@ -77,17 +103,20 @@ export function search(query, { categoryScope = null, maxProducts = 6 } = {}) {
   const q = norm(query);
   if (!q) return { products: [], categories: [], brands: [], query };
 
-  const qTokens = tokens(query);
   const { products: PRODUCTS, categories: CATEGORIES, brands: BRANDS } = getSnapshot();
 
-  // Products
-  const productHits = [];
-  for (const p of PRODUCTS) {
-    if (categoryScope && p.category !== categoryScope) continue;
-    const score = scoreProduct(p, q, qTokens);
-    if (score > 0) productHits.push({ product: p, score });
-  }
-  productHits.sort((a, b) => b.score - a.score || b.product.reviews - a.product.reviews);
+  // Scope by category first if provided
+  let pool = PRODUCTS;
+  if (categoryScope) pool = pool.filter((p) => p.category === categoryScope);
+
+  // Strict brand-aware filter is the primary gate
+  const filtered = filterProducts(pool, query);
+
+  // Rank the filtered set by scoreProduct for best-match ordering
+  const qTokens = tokens(query);
+  const productHits = filtered
+    .map((p) => ({ product: p, score: scoreProduct(p, q, qTokens) || 1 }))
+    .sort((a, b) => b.score - a.score || (b.product.reviews || 0) - (a.product.reviews || 0));
 
   // Categories — match label
   const categoryHits = CATEGORIES.filter((c) => norm(c.label).includes(q));
@@ -110,6 +139,64 @@ export function searchUrl(query, categoryScope) {
   if (query) sp.set("q", query);
   if (categoryScope) sp.set("category", categoryScope);
   return `/search?${sp.toString()}`;
+}
+
+/**
+ * Strict product filter used by both the header search bar and the
+ * Category page's ?q= parameter.
+ *
+ * Logic:
+ *   1. Extract any known brand name from the query → hard brand filter
+ *   2. Require ALL remaining words to appear in the product NAME
+ *   3. Fallback: if name-strict returns zero, require them anywhere
+ *      in name/brand/model/sku/description/category
+ *
+ * This prevents loose matches like "Bottle Cooler" returning wine fridges
+ * or air coolers just because they mention "bottle" or "cooler" in their
+ * description. Returns an array of matching products (no scoring).
+ */
+export function filterProducts(products, query) {
+  const q = norm(query);
+  if (!q) return products;
+
+  const qWords = tokens(query);
+
+  // Step 1 — brand extraction
+  let brandFilter = null;
+  const otherWords = [];
+  for (const word of qWords) {
+    if (KNOWN_BRANDS.has(word)) {
+      brandFilter = word;
+    } else {
+      otherWords.push(word);
+    }
+  }
+
+  // Apply brand filter if any
+  let pool = brandFilter
+    ? products.filter((p) => norm(p.brand) === brandFilter)
+    : products;
+
+  // Brand-only query (e.g. "midea") returns the full brand pool
+  if (otherWords.length === 0) return pool;
+
+  // Stem the query words so plural queries match singular product names.
+  const stems = otherWords.map(stem);
+
+  // Step 2 — name-first strict: every stemmed query word must appear in NAME
+  const strict = pool.filter((p) => {
+    const name = norm(p.name);
+    return stems.every((s) => name.includes(s));
+  });
+  if (strict.length > 0) return strict;
+
+  // Step 3 — haystack fallback (only if strict returned nothing)
+  return pool.filter((p) => {
+    const haystack = [
+      p.name, p.brand, p.model, p.sku, p.description, p.category,
+    ].map(norm).join(" ");
+    return stems.every((s) => haystack.includes(s));
+  });
 }
 
 /**

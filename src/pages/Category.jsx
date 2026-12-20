@@ -4,6 +4,7 @@ import { ChevronRight, Home as HomeIcon, SlidersHorizontal, X } from "lucide-rea
 import { useCatalog } from "../context/CatalogContext.jsx";
 import CatalogLoading from "../components/ui/CatalogLoading.jsx";
 import { naira, discountPct } from "../utils/format.js";
+import { filterProducts } from "../utils/searchEngine.js";
 import { SITE } from "../config/site.js";
 import ProductCard from "../components/product/ProductCard.jsx";
 import FilterSidebar from "../components/category/FilterSidebar.jsx";
@@ -92,7 +93,9 @@ export default function Category() {
 
   const baseProducts = useMemo(() => byCategory(categoryId), [byCategory, categoryId]);
   const filtered = applyAllFilters(baseProducts, filters, attrFilters, attributes, productAttrMap, brandResolver.slugOf);
-  const sorted = applySort(filtered, sort);
+  const q = searchParams.get("q") || "";
+  const queryFiltered = q ? filterProducts(filtered, q) : filtered;
+  const sorted = applySort(queryFiltered, sort);
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -101,8 +104,8 @@ export default function Category() {
      (so counts update as user narrows). "Silver (12)" → "Silver (7)"
      after another filter is added. */
   const attributeCounts = useMemo(
-    () => computeAttributeCounts(filtered, attributes, productAttrMap),
-    [filtered, attributes, productAttrMap]
+    () => computeAttributeCounts(queryFiltered, attributes, productAttrMap),
+    [queryFiltered, attributes, productAttrMap]
   );
 
   function setFilters(updater) {
@@ -164,7 +167,7 @@ export default function Category() {
 
   /* Top deals — scoped to CURRENT filter state (hardcoded + attribute),
      same as before */
-  const topDeals = filtered
+  const topDeals = queryFiltered
     .filter((p) => p.was && p.was > p.price)
     .sort((a, b) => discountPct(b.price, b.was) - discountPct(a.price, a.was))
     .slice(0, 8);
