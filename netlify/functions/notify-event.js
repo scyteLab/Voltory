@@ -123,7 +123,7 @@ async function handleOrder({ type, record, old_record: old }) {
   const totals = [
     ["Subtotal", naira(order.subtotal)],
     ["Discount", order.discount ? `−${naira(order.discount)}` : naira(0)],
-    ["Delivery", order.delivery_fee ? naira(order.delivery_fee) : "Free"],
+    ["Delivery", order.delivery_fee > 0 ? naira(order.delivery_fee) : "To be confirmed"],
     ["Installation", naira(order.installation_fee)],
     ["Total", naira(order.total), true],
   ];

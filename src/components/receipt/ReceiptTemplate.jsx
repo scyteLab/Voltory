@@ -6,6 +6,7 @@ import {
 } from "../../lib/receiptCalculator.js";
 import { amountInWords } from "../../utils/amountInWords.js";
 import { naira } from "../../utils/format.js";
+import { paymentMethodLabel } from "../../utils/paymentMethods.js";
 
 /**
  * ReceiptTemplate — the one receipt layout (A4).
@@ -27,12 +28,12 @@ import { naira } from "../../utils/format.js";
  * is repeated on continuation pages.
  */
 
-const PAYMENT_METHODS = {
+// Receipts name the processor for online methods; everything else uses
+// the shared labels in utils/paymentMethods.js.
+const RECEIPT_METHOD_LABELS = {
   card:     "Card (Paystack)",
   transfer: "Bank transfer (Paystack)",
   ussd:     "USSD (Paystack)",
-  pod:      "Pay on Delivery",
-  paystack: "Paystack",
 };
 
 const lagosDateTime = new Intl.DateTimeFormat("en-NG", {
@@ -107,7 +108,7 @@ export default function ReceiptTemplate({ order }) {
             <dt>Date &amp; time</dt>
             <dd>{order.createdAt ? lagosDateTime.format(new Date(order.createdAt)) : "—"} (Lagos)</dd>
             <dt>Payment method</dt>
-            <dd>{PAYMENT_METHODS[method] || method || "—"}</dd>
+            <dd>{paymentMethodLabel(method, RECEIPT_METHOD_LABELS)}</dd>
             <dt>Payment status</dt>
             <dd><b>{paymentStatusLabel(order, status)}</b></dd>
             {order.paystackRef && (
@@ -184,8 +185,13 @@ export default function ReceiptTemplate({ order }) {
               <dd>− {naira(totals.discount)}</dd>
             </>
           )}
-          <dt>Delivery</dt>
-          <dd>{totals.deliveryFee > 0 ? naira(totals.deliveryFee) : "Free"}</dd>
+          {/* 0 means "quoted separately", not free, so it isn't shown. */}
+          {totals.deliveryFee > 0 && (
+            <>
+              <dt>Delivery</dt>
+              <dd>{naira(totals.deliveryFee)}</dd>
+            </>
+          )}
           {totals.installationFee > 0 && (
             <>
               <dt>Installation</dt>

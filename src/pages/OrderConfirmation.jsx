@@ -11,14 +11,8 @@ import { checkPhoneField, phoneBlur } from "../utils/phone.js";
 import { isPaystackConfigured, payForExistingOrder } from "../lib/paystackClient.js";
 import { useStore } from "../context/StoreContext.jsx";
 import { naira } from "../utils/format.js";
+import { paymentMethodLabel } from "../utils/paymentMethods.js";
 import { SITE } from "../config/site.js";
-
-const PAYMENT_LABEL = {
-  card: "Card",
-  transfer: "Bank Transfer",
-  pod: "Pay on Delivery",
-  ussd: "USSD",
-};
 
 export default function OrderConfirmation() {
   const { id } = useParams();
@@ -282,7 +276,7 @@ export default function OrderConfirmation() {
         <section className="conf-card">
           <h2><ShieldCheck size={18} /> Payment</h2>
           <p className="conf-payment">
-            <b>{PAYMENT_LABEL[order.payment?.method || order.payment] || order.payment}</b><br />
+            <b>{paymentMethodLabel(order.payment?.method || order.payment)}</b><br />
             <small>
               {order.paymentStatus === "paid"
                 ? "Payment confirmed. Transaction secured."

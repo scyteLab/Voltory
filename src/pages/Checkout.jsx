@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BadgeCheck, Banknote, ChevronRight, CreditCard, Gift, Home as HomeIcon,
-  Info, Lock, MapPin, MessageCircle, Phone, RefreshCw, Smartphone as PhoneIcon, User, Wrench, Zap,
+  Info, Lock, MapPin, MessageCircle, Package, Phone, RefreshCw, Smartphone as PhoneIcon, User, Wrench, Zap,
 } from "lucide-react";
 import { useStore } from "../context/StoreContext.jsx";
 import { useCatalog } from "../context/CatalogContext.jsx";
@@ -669,6 +669,19 @@ export default function Checkout() {
                   <dd>{naira(SITE.installationFee)}</dd>
                 </div>
               )}
+            </dl>
+
+            <div className="ck-buynow" role="note">
+              <Package size={16} />
+              <span>
+                <strong>Delivery fee is confirmed after your order.</strong>
+                <br />
+                Our team will contact you with the delivery quote based on your location
+                before dispatch.
+              </span>
+            </div>
+
+            <dl className="ck-summary__totals">
               <div className="ck-summary__grand">
                 <dt>Total</dt>
                 <dd>{naira(grand)}</dd>

@@ -37,7 +37,7 @@ export const INSTALL_APPLIANCES = [
       "Water line setup (if applicable)",
       "Temperature calibration",
     ],
-    upcharge: "Free above 500L — included with delivery",
+    upcharge: "Flat fee regardless of size",
   },
   {
     id: "washing-machine",

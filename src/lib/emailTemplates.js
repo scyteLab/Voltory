@@ -110,10 +110,12 @@ function totalsBlock(totals) {
         <td style="padding:6px 8px;font-size:13px;text-align:right;color:#dc2626;">−${escapeHtml(naira(totals.discount))}</td>
       </tr>
       ` : ""}
+      ${totals?.deliveryFee > 0 ? `
       <tr>
         <td style="padding:6px 8px;font-size:13px;color:${BRAND_MUT};">Delivery</td>
-        <td style="padding:6px 8px;font-size:13px;text-align:right;">${totals?.deliveryFee ? escapeHtml(naira(totals.deliveryFee)) : "FREE"}</td>
+        <td style="padding:6px 8px;font-size:13px;text-align:right;">${escapeHtml(naira(totals.deliveryFee))}</td>
       </tr>
+      ` : ""}
       ${totals?.installationFee ? `
       <tr>
         <td style="padding:6px 8px;font-size:13px;color:${BRAND_MUT};">Installation</td>
@@ -125,6 +127,12 @@ function totalsBlock(totals) {
         <td style="padding:12px 8px 6px;font-size:16px;font-weight:800;text-align:right;border-top:2px solid ${BRAND_LINE};color:${BRAND_COLOR};">${escapeHtml(naira(totals?.grand || 0))}</td>
       </tr>
     </table>
+    ${totals?.deliveryFee > 0 ? "" : `
+      <p style="margin:12px 0 0;padding:10px 12px;background:#F0F2F8;border-left:3px solid ${BRAND_COLOR};border-radius:4px;font-size:13px;color:#1F2937;line-height:1.5;">
+        <strong>Delivery fee is confirmed after your order.</strong><br>
+        Our team will contact you with the delivery quote based on your location before dispatch.
+      </p>
+    `}
   `;
 }
 

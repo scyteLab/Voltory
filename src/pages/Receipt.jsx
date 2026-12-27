@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  AlertCircle, ArrowLeft, Download, Home as HomeIcon,
+  AlertCircle, ArrowLeft, Download, Home as HomeIcon, Mail, MessageCircle,
   Printer, Receipt as ReceiptIcon, Search,
 } from "lucide-react";
 import { fetchOrderByIdAndPhone, LOOKUP_MESSAGES } from "../lib/customerOrdersClient.js";
@@ -10,7 +10,7 @@ import { SITE } from "../config/site.js";
 import ReceiptTemplate from "../components/receipt/ReceiptTemplate.jsx";
 import { downloadReceiptAsPdf } from "../lib/receiptPdf.js";
 import SEOHead from "../components/seo/SEOHead.jsx";
-import { checkPhoneField, phoneBlur } from "../utils/phone.js";
+import { checkPhoneField, phoneBlur, toIntlNgPhone } from "../utils/phone.js";
 
 /**
  * Receipt \u2014 /receipt/:id
@@ -29,6 +29,7 @@ import { checkPhoneField, phoneBlur } from "../utils/phone.js";
  * Actions:
  *   \u00B7 Print (browser print dialog)
  *   \u00B7 Download PDF (one-click, html2canvas + jsPDF snapshot)
+ *   \u00B7 Share via WhatsApp / email (pre-filled message with this page's link)
  */
 export default function Receipt() {
   const { id } = useParams();
@@ -156,6 +157,20 @@ export default function Receipt() {
   }
 
   /* ---- Receipt loaded ---- */
+  const customer = order.contact;
+  const whatsappMessage = encodeURIComponent(
+    `Hi ${customer?.name || "there"}, here is your NAVEN receipt for order ${order.id}:\n\n${window.location.href}\n\nThank you for shopping with NAVEN — The Premium Electronics.`
+  );
+  // wa.me needs the international number (234…); orders store 0803…
+  const whatsappPhone = (toIntlNgPhone(customer?.phone) || "").replace(/\D/g, "");
+  const whatsappHref = `https://wa.me/${whatsappPhone}?text=${whatsappMessage}`;
+
+  const emailSubject = encodeURIComponent(`Your NAVEN Receipt — Order ${order.id}`);
+  const emailBody = encodeURIComponent(
+    `Hi ${customer?.name || "there"},\n\nThank you for shopping with NAVEN. Your receipt is available here:\n\n${window.location.href}\n\nIf you have any questions, please reply to this email or contact us on WhatsApp at ${SITE.whatsapp}.\n\nNAVEN — The Premium Electronics\nmynaven.com`
+  );
+  const mailtoHref = `mailto:${customer?.email || ""}?subject=${emailSubject}&body=${emailBody}`;
+
   return (
     <main className="wrap receipt-page">
       <SEOHead
@@ -167,18 +182,28 @@ export default function Receipt() {
           <ArrowLeft size={14} /> Back to order
         </Link>
         <div className="receipt-actions__group">
-          <button
-            className="receipt-actions__btn"
-            onClick={handleDownloadPdf}
-            disabled={downloading}
-          >
-            <Download size={14} />
-            {downloading ? "Generating\u2026" : "Download PDF"}
-          </button>
-          <button className="receipt-actions__btn receipt-actions__btn--primary" onClick={handlePrint}>
+          <button className="receipt-actions__btn" onClick={handlePrint}>
             <Printer size={14} /> Print
           </button>
         </div>
+      </div>
+
+      <div className="receipt-share no-print">
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={handleDownloadPdf}
+          disabled={downloading}
+        >
+          <Download size={16} />
+          {downloading ? "Generating\u2026" : "Download PDF"}
+        </button>
+        <a href={whatsappHref} target="_blank" rel="noreferrer" className="btn btn--outline btn--whatsapp">
+          <MessageCircle size={16} /> Share via WhatsApp
+        </a>
+        <a href={mailtoHref} className="btn btn--outline btn--email">
+          <Mail size={16} /> Share via Email
+        </a>
       </div>
 
       <ReceiptTemplate order={order} />

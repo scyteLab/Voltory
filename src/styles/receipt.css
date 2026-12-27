@@ -98,6 +98,21 @@
   background: var(--p2, #1d4ed8);
 }
 
+/* Download / share row above the receipt */
+.receipt-share {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 794px;
+  margin: 0 auto 20px;
+}
+.receipt-share .btn { justify-content: center; text-decoration: none; cursor: pointer; }
+.receipt-share .btn:disabled { opacity: 0.6; cursor: wait; }
+.receipt-share .btn--whatsapp { border-color: #2DEA87; }
+.receipt-share .btn--whatsapp svg { color: #128645; }
+.receipt-share .btn--email { border-color: var(--p); color: var(--p); }
+
 .receipt-tip {
   margin: 24px auto 0;
   max-width: 800px;
@@ -597,6 +612,8 @@
 @media print {
   /* Page chrome (storefront and admin shell) */
   .no-print,
+  .receipt-actions,
+  .receipt-share,
   header, footer, nav,
   .conf-hero__actions,
   .conf-help,
@@ -651,6 +668,7 @@
    ============================================================ */
 
 @media (max-width: 720px) {
+  .receipt-share { flex-direction: column; }
   .receipt { padding: 0 16px 20px; font-size: 12px; }
   .receipt__bar { margin: 0 -16px 18px; }
   .receipt__head { flex-direction: column; }

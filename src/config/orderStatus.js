@@ -74,6 +74,9 @@ export const PAYMENT_LABELS = {
   transfer: "Bank Transfer",
   pod:      "Pay on Delivery",           // storefront orders (kept for old orders)
   ussd:     "USSD",
+  bank_transfer: "Bank Transfer",
+  cash:     "Cash",
+  pos:      "POS Payment",
   // WhatsApp quotes converted by staff (Admin → WA Quotes → Convert).
   pay_on_delivery: "Pay on Delivery (admin only)",
 };

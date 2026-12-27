@@ -231,7 +231,7 @@ export default function AdminOrderDetail() {
                 {order.discount > 0 && (
                   <div><dt>Discount</dt><dd className="adm-totals--minus">− {naira(order.discount)}</dd></div>
                 )}
-                <div><dt>Delivery Fee</dt><dd>{order.delivery_fee > 0 ? naira(order.delivery_fee) : "Free"}</dd></div>
+                <div><dt>Delivery Fee</dt><dd>{order.delivery_fee > 0 ? naira(order.delivery_fee) : "To be confirmed"}</dd></div>
                 {order.installation_fee > 0 && (
                   <div><dt>Installation Fee</dt><dd>{naira(order.installation_fee)}</dd></div>
                 )}

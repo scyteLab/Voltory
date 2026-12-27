@@ -31,7 +31,7 @@ const DEFAULTS = [
     href: "/category/air-conditioners",
     image: "/products/ac.png",
     tag: "Best Sellers",
-    badges: ["Great Prices", "Warranty", "Free Install"],
+    badges: ["Great Prices", "Warranty", "Expert Install"],
   },
 ];
 

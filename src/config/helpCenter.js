@@ -83,7 +83,7 @@ export const HELP_TOPICS = [
       },
       {
         q: "How do I start a return?",
-        a: "Contact us via WhatsApp or the Contact page with your order ID and reason for return. We’ll arrange pickup (typically free within Lagos) and process your refund once we inspect the item.",
+        a: "Contact us via WhatsApp or the Contact page with your order ID and reason for return. We’ll arrange pickup (pickup fees may apply, confirmed at the time) and process your refund once we inspect the item.",
       },
       {
         q: "How long do refunds take?",
