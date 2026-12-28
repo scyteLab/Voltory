@@ -8,8 +8,26 @@ import { fetchOrderWithItems, setOrderAdminNote, setOrderStatus } from "../../ho
 import { useAdmin } from "../../context/AdminContext.jsx";
 import { NO_ACCESS_TIP, usePermission } from "../../lib/permissions.js";
 import { requestOrderCancel } from "../../lib/approvalActions.js";
+import { updateOrderPayment } from "../../lib/adminOrderActions.js";
+import { adminToast } from "../../lib/adminToast.js";
 import { ORDER_STATUSES, PAYMENT_LABELS, STATUS_TRANSITIONS, paymentStateChip } from "../../config/orderStatus.js";
 import OrderStatusTimeline from "../../components/admin/OrderStatusTimeline.jsx";
+
+const EDITABLE_PAYMENT_METHODS = [
+  ["card", "Card (Paystack)"],
+  ["transfer", "Bank Transfer (Paystack)"],
+  ["ussd", "USSD (Paystack)"],
+  ["bank_transfer", "Bank Transfer (direct)"],
+  ["cash", "Cash"],
+  ["pos", "POS Payment"],
+  ["pod", "Pay on Delivery"],
+];
+
+const editDraftFrom = (order) => ({
+  payment_status: order?.payment_status || "pending",
+  payment_method: order?.payment_method || "transfer",
+  delivery_fee: order?.delivery_fee || 0,
+});
 
 function naira(n) { return "₦" + Number(n || 0).toLocaleString("en-NG"); }
 function fmtDateLong(iso) {
@@ -45,6 +63,9 @@ export default function AdminOrderDetail() {
   const canRefund        = usePermission("orders.refund");
   const canRequestCancel = usePermission("orders.requestCancel");
   const canNotes         = usePermission("orders.notes");
+  const canEditPayment   = canCancel; // same role; re-checked by the server function
+  const [editDraft, setEditDraft] = useState(() => editDraftFrom(null));
+  const [savingPayment, setSavingPayment] = useState(false);
   const mayFire = (target) =>
     target === "cancelled" ? canCancel : target === "refunded" ? canRefund : canUpdateStatus;
 
@@ -67,6 +88,24 @@ export default function AdminOrderDetail() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Keep the payment form in step with the loaded order.
+  useEffect(() => {
+    if (order) setEditDraft(editDraftFrom(order));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.id, order?.payment_status, order?.payment_method, order?.delivery_fee]);
+
+  async function handleSavePayment() {
+    setSavingPayment(true);
+    const res = await updateOrderPayment(order.id, editDraft);
+    setSavingPayment(false);
+    if (res.ok) {
+      setOrder((prev) => prev ? { ...prev, ...res.order } : prev);
+      adminToast.success("Payment updated. Order total recalculated.");
+    } else {
+      adminToast.error("Couldn't save: " + res.error);
+    }
+  }
 
   const attemptTransition = useCallback(async (target) => {
     // Some transitions require inline confirmation before firing
@@ -241,6 +280,91 @@ export default function AdminOrderDetail() {
               </dl>
             </div>
           </div>
+
+          {canEditPayment && (
+            <div className="adm-widget">
+              <header><div><b>Edit Payment & Delivery</b></div></header>
+              <div className="adm-widget__body" style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--adm-ink-3)" }}>PAYMENT STATUS</span>
+                  <select
+                    value={editDraft.payment_status}
+                    onChange={(e) => setEditDraft({ ...editDraft, payment_status: e.target.value })}
+                    disabled={savingPayment}
+                    style={{ padding: "8px 10px", border: "1px solid var(--adm-border)", borderRadius: 6, fontSize: 14 }}
+                  >
+                    <option value="unpaid">Unpaid</option>
+                    <option value="pending">Pending payment</option>
+                    <option value="paid">Paid</option>
+                    <option value="refunded">Refunded</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </label>
+
+                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--adm-ink-3)" }}>PAYMENT METHOD</span>
+                  <select
+                    value={editDraft.payment_method}
+                    onChange={(e) => setEditDraft({ ...editDraft, payment_method: e.target.value })}
+                    disabled={savingPayment}
+                    style={{ padding: "8px 10px", border: "1px solid var(--adm-border)", borderRadius: 6, fontSize: 14 }}
+                  >
+                    {EDITABLE_PAYMENT_METHODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    {/* Converted WhatsApp quotes use pay_on_delivery: keep it selectable. */}
+                    {order.payment_method && !EDITABLE_PAYMENT_METHODS.some(([v]) => v === order.payment_method) && (
+                      <option value={order.payment_method}>{PAYMENT_LABELS[order.payment_method] || order.payment_method}</option>
+                    )}
+                  </select>
+                </label>
+
+                {order.payment_status === "paid" && Number(editDraft.delivery_fee) !== Number(order.delivery_fee || 0) && (
+                  <div style={{
+                    padding: "10px 12px",
+                    background: "#FEF3C7",
+                    border: "1px solid #FDE68A",
+                    borderLeft: "3px solid #D97706",
+                    borderRadius: 4,
+                    fontSize: 13,
+                    color: "#78350F",
+                    lineHeight: 1.5,
+                  }}>
+                    <strong>⚠ This order is already marked Paid.</strong>
+                    <br />
+                    Changing the delivery fee will raise the total, but the status stays Paid.
+                    If the customer owes additional money for delivery, collect it separately
+                    first and only save this after.
+                  </div>
+                )}
+
+                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--adm-ink-3)" }}>DELIVERY FEE (₦)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={editDraft.delivery_fee}
+                    onChange={(e) => setEditDraft({ ...editDraft, delivery_fee: e.target.value })}
+                    disabled={savingPayment}
+                    style={{ padding: "8px 10px", border: "1px solid var(--adm-border)", borderRadius: 6, fontSize: 14 }}
+                  />
+                </label>
+
+                <button
+                  className="adm-btn adm-btn--primary"
+                  onClick={handleSavePayment}
+                  disabled={savingPayment}
+                  style={{ marginTop: 4 }}
+                >
+                  {savingPayment ? "Saving…" : "Save Changes"}
+                </button>
+
+                <p style={{ margin: 0, fontSize: 12, color: "var(--adm-ink-3)", lineHeight: 1.5 }}>
+                  Saving recalculates the order total (subtotal − discount + delivery + installation).
+                  Marking an order Paid while it is awaiting payment also sets its status to Confirmed.
+                </p>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* RIGHT: customer, address, payment */}

@@ -58,7 +58,16 @@ const headers = { "Content-Type": "application/json" };
 const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const PAYMENT_METHODS = { pod: "Pay on Delivery", card: "Card", transfer: "Bank transfer", ussd: "USSD" };
+const PAYMENT_METHODS = {
+  pod: "Pay on Delivery",
+  card: "Card (Paystack)",
+  transfer: "Bank transfer (Paystack)",
+  ussd: "USSD (Paystack)",
+  bank_transfer: "Bank Transfer",
+  cash: "Cash",
+  pos: "POS",
+  pay_on_delivery: "Pay on Delivery",
+};
 
 const humanise = (key) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const show = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -116,9 +125,12 @@ async function handleOrder({ type, record, old_record: old }) {
   if (!order) return { skipped: "already_notified" };
 
   const items = toItems(await loadItems(`order_items?order_id=eq.${id}&select=*`));
+  const methodLabel = PAYMENT_METHODS[order.payment_method] || order.payment_method || "payment";
   const payLabel = order.payment_method === "pod"
     ? "Pay on Delivery"
-    : order.payment_status === "paid" ? "Paid via Paystack" : `${PAYMENT_METHODS[order.payment_method] || order.payment_method} — not paid`;
+    : order.payment_status === "paid"
+      ? `Paid via ${methodLabel}`
+      : `${methodLabel} — not paid`;
 
   const totals = [
     ["Subtotal", naira(order.subtotal)],
