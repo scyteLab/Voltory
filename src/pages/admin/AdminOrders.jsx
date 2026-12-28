@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, RefreshCw } from "lucide-react";
 import { useOrders } from "../../hooks/useOrders.js";
+import { usePermission } from "../../lib/permissions.js";
 import OrdersFilters from "../../components/admin/OrdersFilters.jsx";
 import OrdersTable from "../../components/admin/OrdersTable.jsx";
 
@@ -15,6 +17,7 @@ export default function AdminOrders() {
     page: 1, pageSize: 15,
   });
 
+  const canCreateOrder = usePermission("orders.updateStatus");
   const { rows, total, loading, error, refresh } = useOrders(filters);
 
   return (
@@ -28,6 +31,11 @@ export default function AdminOrders() {
           <button className="adm-btn adm-btn--secondary" onClick={refresh}>
             <RefreshCw size={13} /> Refresh
           </button>
+          {canCreateOrder && (
+            <Link to="/admin/orders/new" className="adm-btn adm-btn--primary">
+              <Plus size={14} /> New Order
+            </Link>
+          )}
         </div>
       </header>
 

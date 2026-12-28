@@ -61,6 +61,7 @@ const AdminOfferEdit = lazy(() => import("./pages/admin/AdminOfferEdit.jsx"));
 const AdminAttributes = lazy(() => import("./pages/admin/AdminAttributes.jsx"));
 const AdminAttributeEdit = lazy(() => import("./pages/admin/AdminAttributeEdit.jsx"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders.jsx"));
+const AdminOrderNew = lazy(() => import("./pages/admin/AdminOrderNew.jsx"));
 const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail.jsx"));
 const AdminReceipts = lazy(() => import("./pages/admin/AdminReceipts.jsx"));
 const AdminReceiptDetail = lazy(() => import("./pages/admin/AdminReceiptDetail.jsx"));
@@ -265,6 +266,7 @@ export default function App() {
                 <Route path="/admin/attributes" element={<AdminAttributes />} />
                 <Route path="/admin/attributes/:id" element={<AdminAttributeEdit />} />
                 <Route path="/admin/orders" element={<AdminOrders />} />
+                <Route path="/admin/orders/new" element={<AdminOrderNew />} />
                 <Route path="/admin/orders/:id" element={<AdminOrderDetail />} />
                 <Route path="/admin/receipts" element={<AdminReceipts />} />
                 <Route path="/admin/receipts/:id" element={<AdminReceiptDetail />} />

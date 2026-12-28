@@ -69,17 +69,29 @@ export function formatVatRate(rate) {
  *   "paid"      — money received: OFFICIAL RECEIPT
  *   "pending"   — not paid yet: PROFORMA INVOICE
  *
- * Paid when the server has recorded payment_status 'paid'; for online
- * methods also when the order has moved past pending_payment (only the
- * server confirms those, after Paystack verifies the charge). Pay on
- * Delivery counts as paid once the order is delivered (cash collected).
+ * Paid when the server has recorded payment_status 'paid'. An explicit
+ * 'pending', 'unpaid' or 'failed' is not paid, whatever the order
+ * status, and a 'refunded' payment shows as cancelled. With
+ * no payment_status (old orders), an order past pending_payment counts
+ * as paid. Pay on Delivery counts as paid once the order is delivered
+ * (cash collected).
  */
 export function receiptStatus(order) {
   const s = String(order?.status || "").toLowerCase();
   if (["cancelled", "refunded"].includes(s)) return "cancelled";
+  if (order?.paymentStatus === "refunded") return "cancelled";
   if (order?.paymentStatus === "paid") return "paid";
   const method = String(order?.payment?.method || order?.payment || "").toLowerCase();
-  if (method === "pod") return s === "delivered" ? "paid" : "pending";
+  const isPod = method === "pod" || method === "pay_on_delivery";
+  // Explicit non-paid payment status overrides any order status.
+  // Admin-created offline orders (bank_transfer, cash, pos) sit at
+  // status='confirmed' with payment_status='pending' until the money
+  // is confirmed — they must show as proforma, never official receipt.
+  if (["pending", "unpaid", "failed"].includes(order?.paymentStatus)) {
+    if (isPod) return s === "delivered" ? "paid" : "pending";
+    return "pending";
+  }
+  if (isPod) return s === "delivered" ? "paid" : "pending";
   if (["confirmed", "processing", "shipped", "delivered", "paid"].includes(s)) return "paid";
   return "pending";
 }
